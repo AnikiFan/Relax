@@ -1,0 +1,31 @@
+{
+  "source_ids": {
+    "ChenShawn/DeepEyes-Datasets-47k": "5546681e28fa2eda9f60a9ea9dd0cf291216ded3",
+    "DreamMr/HR-Bench": "83b9013d6293b85dc507e87199ca52517536939c",
+    "craigwu/vstar_bench": "d9ae62c903da0c98336e85c5ee89cd863b04b4da"
+  },
+  "hr_parquets": {
+    "hr_bench_4k.parquet": "6c00e2f95ce560fe5f78070b863100730b1ef09c713f8c1372cfff2a6d41bdef",
+    "hr_bench_8k.parquet": "d4f41878a0d93afcf2673f547cecb0f23bb07230a0d07ef286bfa2277d9b63e2"
+  },
+  "judge_files_by_source_revision": {
+    "f09dfc75214c5f2f4940ae6a26c126ce93828a9b": [
+      "LICENSE",
+      "chat_template.jinja",
+      "tokenizer_config.json",
+      "video_preprocessor_config.json"
+    ],
+    "fcb1a040bb418b0b8add6f6f6c475386abc2cb97": [
+      "config.json",
+      "merges.txt",
+      "model.safetensors-00001-of-00002.safetensors",
+      "model.safetensors-00002-of-00002.safetensors",
+      "model.safetensors.index.json",
+      "preprocessor_config.json",
+      "tokenizer.json",
+      "vocab.json"
+    ]
+  },
+  "revision": "92f3c4b4feadd3a016ef468d103bb5f58b2a2c6b",
+  "reference": "11d20c6be32b2cf62c914e0c73a06db2f9a7e3a1"
+}

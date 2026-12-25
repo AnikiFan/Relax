@@ -1,0 +1,95 @@
+diff --git a/examples/deepeyes/deepeyes_v1.yaml b/examples/deepeyes/deepeyes_v1.yaml
+--- a/examples/deepeyes/deepeyes_v1.yaml
++++ b/examples/deepeyes/deepeyes_v1.yaml
+@@ -3,3 +3,4 @@
+ normalize_bbox: true
+ rollout_interaction_env_path: examples.deepeyes.env_v1
+ eval_custom_prompt_path: examples.deepeyes.vision_v1.prepare_row
++v1_trajectory_tokens: 20480
+diff --git a/examples/deepeyes/rollout.py b/examples/deepeyes/rollout.py
+--- a/examples/deepeyes/rollout.py
++++ b/examples/deepeyes/rollout.py
+@@ -432,6 +432,24 @@
+         }
+
+
++def _training_response_room(args, prompt_length, consumed, context_budget):
++    """Count observation tokens against v1's response window, independent of left padding."""
++    limit = getattr(args, "v1_trajectory_tokens", None)
++    if limit is None:
++        return context_budget
++    if not 0 < prompt_length <= args.rollout_max_prompt_len:
++        raise ValueError("Prompt exceeds the DeepEyes training input limit")
++    if consumed < 0 or consumed > limit:
++        raise ValueError("Invalid cumulative trajectory length")
++    room = limit - consumed
++    return room if context_budget is None else min(room, context_budget)
++
++
++def _training_observation_fits(remaining, observation_length):
++    """Keep space for a response and never insert a partial image."""
++    return remaining is None or observation_length < remaining
++
++
+ async def generate(args: Any, sample: Sample, sampling_params) -> Sample:
+     """Custom multi-turn rollout that interacts with a pluggable
+     environment."""
+@@ -450,6 +468,11 @@
+         generation_budget,
+         multimodal_train_inputs_buffer,
+     ) = await _prepare_start_state(sample, state, args, sampling_params, is_resuming=is_resuming)
++    v1_training = getattr(env, "mode", None) == "training" and getattr(args, "v1_trajectory_tokens", None) is not None
++    if v1_training:
++        context_budget = _training_response_room(
++            args, len(sample.tokens) - len(response_tokens), len(response_tokens), context_budget
++        )
+     rollout_traces = sample.metadata.setdefault("rollout_traces", [])
+
+     resume_turn = 0
+@@ -589,6 +612,14 @@
+                 rollout_traces.append(turn_record)
+                 break
+
++            if v1_training and not _training_observation_fits(context_budget, len(obs_prompt_ids)):
++                # Match DeepEyes parallel_env: if the full crop cannot fit, leave the action as the last turn.
++                sample.status = Sample.Status.TRUNCATED
++                stop_reason = "observation_budget"
++                sample.metadata.pop("_current_turn_response_start", None)
++                rollout_traces.append(turn_record)
++                break
++
+             obs_log_probs = [0.0] * len(obs_prompt_ids)
+             _append_to_sample(
+                 sample,
+diff --git a/examples/deepeyes/training_v1.py b/examples/deepeyes/training_v1.py
+--- a/examples/deepeyes/training_v1.py
++++ b/examples/deepeyes/training_v1.py
+@@ -21,7 +21,12 @@
+         raise ValueError("A training reference and question are required")
+     if meta.get("answer") and meta["answer"] != answer:
+         raise ValueError("Ambiguous training reference")
+-    last = sample.response.rsplit("</think>", 1)[-1].strip().removesuffix("<|im_end|>").strip()
++    traces = meta.get("rollout_traces") or []
++    if traces and "output" in traces[-1].get("inference", {}):
++        final_turn = traces[-1]["inference"]["output"]["response_text"]
++    else:
++        final_turn = sample.response.rsplit("<|im_start|>assistant\n", 1)[-1]
++    last = final_turn.removesuffix("<|im_end|>").strip().rsplit("</think>", 1)[-1].strip()
+     match = re.search(r"<answer>(.*?)</answer>", last, re.DOTALL)
+     return dict(model=JUDGE, question=meta["question"], standard=answer, candidate=match.group(1).strip() if match else last)
+
+@@ -42,7 +47,13 @@
+     text = sample.response
+     if sample.prompt.endswith("<think>\n"):
+         text = "<think>\n" + text
+-    malformed = any(text.count("<"+tag+">") != text.count("</"+tag+">") for tag in ("think", "answer", "tool_response"))
++    after_thinking = text.rsplit("</think>", 1)[-1]
++    malformed = (
++        text.count("<think>") != text.count("</think>")
++        or text.count("<|vision_start|><|image_pad|>") != text.count("<|image_pad|><|vision_end|>")
++        or after_thinking.count("<answer>") != after_thinking.count("</answer>")
++    )
++    # Keep the judge digit intact. Apply the length rule only to the training format term.
+     malformed = malformed or len(payload["candidate"]) >= 1000
+     tool = acc if "<|vision_start|><|image_pad|>" in text else 0.0
+     fmt = -1.0 if malformed else 0.0

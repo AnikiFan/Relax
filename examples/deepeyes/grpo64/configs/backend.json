@@ -1,0 +1,24 @@
+{
+  "backend_revisions": {
+    "FSDPTurbo": "9d92ebbf973b7145d3e35477c5da24b1c4ffd43d",
+    "MindSpeed": "d0d5955ba445e8dc3ed8b6aa4a76c053364fba7a"
+  },
+  "fsdp_turbo": {
+    "python_files": 536,
+    "sha256": "03f4f51f045983f095f59ecface0267b0a77e9dfa47b91171ce944de5c6431ec"
+  },
+  "packages": {
+    "datasets": "4.8.5",
+    "pyarrow": "22.0.0",
+    "ray": "2.55.1",
+    "safetensors": "0.8.0",
+    "sgl-kernel-npu": "2026.11.0.post4",
+    "sglang": "0.5.15+eef4271",
+    "sglang-router": "0.3.2",
+    "torch": "2.10.0+cpu",
+    "torch-memory-saver": "0.0.8",
+    "torch-npu": "2.10.0.post6",
+    "transformers": "5.16.1"
+  },
+  "python": "3.12.13"
+}

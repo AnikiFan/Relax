@@ -1,0 +1,6 @@
+# DeepEyes-7B v1 training profile. Standalone final evaluation uses its own 11-turn bound.
+max_turns: 5
+normalize_bbox: true
+rollout_interaction_env_path: examples.deepeyes.env_v1
+eval_custom_prompt_path: examples.deepeyes.vision_v1.prepare_row
+v1_trajectory_tokens: 20480

@@ -1,0 +1,39 @@
+model:
+  torch_dtype: fp32
+  num_hidden_layers: 36
+distributed:
+  data_parallel_size: 1
+  fully_shard_parallel_size: 8
+  tensor_parallel_size: 1
+  ulysses_parallel_size: 1
+  expert_parallel_size: 1
+  expert_fully_shard_parallel_size: 8
+  expert_data_parallel_size: 1
+  fsdp_plan:
+    apply_modules:
+      model.visual: {}
+      model.language_model.embed_tokens: {}
+      model.language_model.layers.{*}: {}
+      lm_head: {}
+    param_dtype: bf16
+    reduce_dtype: fp32
+    output_dtype: bf16
+    cast_forward_inputs: true
+    cpu_offload: false
+    pin_memory: false
+    num_to_forward_prefetch: 1
+    num_to_backward_prefetch: 1
+    hook_modules:
+      - model.language_model.layers.{*}
+    fsdp_implementation: native
+optimizer:
+  optimizer_type: AdamW
+  lr_scheduler_type: CosineAnnealingLR
+  lr: 0.000001
+  min_lr: 0.000001
+  weight_decay: 0.1
+  clip_grad: 1.0
+  warmup_ratio: 0.0
+  adam_beta1: 0.9
+  adam_beta2: 0.98
+  adam_epsilon: 1.0e-8

@@ -1732,7 +1732,8 @@ async def eval_rollout_single_dataset(
     global EVAL_PROMPT_DATASET
 
     prepare_model_maybe_update_args(args, completeness="metadata")
-    cache_key = dataset_cfg.cache_key + (args.hf_checkpoint, args.apply_chat_template)
+    eval_hook = getattr(args, "eval_custom_prompt_path", None)
+    cache_key = dataset_cfg.cache_key + (args.hf_checkpoint, args.apply_chat_template, eval_hook)
     if cache_key not in EVAL_PROMPT_DATASET:
         tokenizer = load_tokenizer(args.hf_checkpoint, trust_remote_code=True)
         processor = load_processor(args.hf_checkpoint, trust_remote_code=True)
@@ -1741,6 +1742,7 @@ async def eval_rollout_single_dataset(
             tokenizer=tokenizer,
             processor=processor,
             max_length=args.eval_max_prompt_len,
+            custom_prompt_func=load_function(eval_hook) if eval_hook else None,
             prompt_key=dataset_cfg.input_key,
             label_key=dataset_cfg.label_key,
             multimodal_keys=args.multimodal_keys,

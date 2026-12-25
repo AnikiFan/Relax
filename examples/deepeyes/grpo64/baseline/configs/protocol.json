@@ -1,0 +1,81 @@
+{
+  "name": "DeepEyes-v1/Qwen3-VL-8B-Thinking/evaluation-v1",
+  "reference": "11d20c6be32b2cf62c914e0c73a06db2f9a7e3a1",
+  "relax": "5a81f9034ac9aecb81180cad06320a28610d29cd",
+  "before": "Qwen/Qwen3-VL-8B-Thinking",
+  "revision": "92f3c4b4feadd3a016ef468d103bb5f58b2a2c6b",
+  "precision": "bfloat16",
+  "tp": 2,
+  "engine": "sglang",
+  "seed": 1225,
+  "policy": {
+    "direct": {
+      "max_turns": 1,
+      "enabled": []
+    },
+    "tools": {
+      "max_turns": 11,
+      "enabled": [
+        "image_zoom_in_tool"
+      ]
+    }
+  },
+  "decode": {
+    "samples": 1,
+    "temperature": 0,
+    "top_p": 1,
+    "top_k": -1,
+    "context": 65532,
+    "max_new_tokens": {
+      "vstar": 10240,
+      "hr4": 8192,
+      "hr8": 8192
+    },
+    "stop": {
+      "vstar": [
+        "<|im_end|>"
+      ],
+      "hr4": [
+        "<|im_end|>",
+        "</tool_call>"
+      ],
+      "hr8": [
+        "<|im_end|>",
+        "</tool_call>"
+      ]
+    },
+    "skip_special_tokens": false,
+    "no_stop_trim": true,
+    "spaces_between_special_tokens": false
+  },
+  "vision": {
+    "resize": "PIL BICUBIC",
+    "first": "V* original; HR, train and crops use official smart_resize",
+    "factor": 28,
+    "min_pixels": 3136,
+    "max_pixels": 12845056,
+    "processor_factor": 32,
+    "processor_min": 65536,
+    "processor_max": 16777216,
+    "coordinates": "normalized original frame 0..1000, clamp, PIL round"
+  },
+  "judge": {
+    "model": "Qwen/Qwen3.5-4B",
+    "revision": "fcb1a040bb418b0b8add6f6f6c475386abc2cb97",
+    "backend": "Transformers.generate",
+    "tp": 1,
+    "dtype": "bfloat16",
+    "enable_thinking": false,
+    "do_sample": false,
+    "choices": [
+      "0",
+      "1"
+    ],
+    "max_new_tokens": 1,
+    "policy_string": "First complete <answer> after last </think>, else last turn without ChatML delimiters",
+    "gold": "Label plus option content",
+    "question": "Question plus ordered options, no protocol marker",
+    "template": "DeepEyes v1 judge_result and judge_result_hrbench get_prompt",
+    "scoring": "unweighted mean of every raw 0/1 decision, no fallback"
+  }
+}

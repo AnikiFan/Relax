@@ -279,6 +279,14 @@ async def _process_env_step(env: BaseInteractionEnv, response_text: str, tokeniz
         args.apply_chat_template_kwargs,
     )
 
+    if getattr(env, "uses_v1_chatml", False):
+        # HR-Bench stops at </tool_call>, before the normal assistant end token.
+        # For a natural end, append just the separator before the user observation.
+        prefix = "\n" if response_text.endswith("<|im_end|>") else "<|im_end|>\n"
+        separator = tokenizer.encode(prefix, add_special_tokens=False)
+        obs_prompt_ids = separator + list(obs_prompt_ids)
+        obs_rollout_prompt_ids = separator + list(obs_rollout_prompt_ids)
+
     bos_id = tokenizer.bos_token_id
     if bos_id is not None and obs_prompt_ids and obs_prompt_ids[0] == bos_id:
         obs_prompt_ids = obs_prompt_ids[1:]
@@ -424,6 +432,24 @@ class _RolloutTraceRecorder:
         }
 
 
+def _training_response_room(args, prompt_length, consumed, context_budget):
+    """Count observation tokens against v1's response window, independent of left padding."""
+    limit = getattr(args, "v1_trajectory_tokens", None)
+    if limit is None:
+        return context_budget
+    if not 0 < prompt_length <= args.rollout_max_prompt_len:
+        raise ValueError("Prompt exceeds the DeepEyes training input limit")
+    if consumed < 0 or consumed > limit:
+        raise ValueError("Invalid cumulative trajectory length")
+    room = limit - consumed
+    return room if context_budget is None else min(room, context_budget)
+
+
+def _training_observation_fits(remaining, observation_length):
+    """Keep space for a response and never insert a partial image."""
+    return remaining is None or observation_length < remaining
+
+
 async def generate(args: Any, sample: Sample, sampling_params) -> Sample:
     """Custom multi-turn rollout that interacts with a pluggable
     environment."""
@@ -442,6 +468,11 @@ async def generate(args: Any, sample: Sample, sampling_params) -> Sample:
         generation_budget,
         multimodal_train_inputs_buffer,
     ) = await _prepare_start_state(sample, state, args, sampling_params, is_resuming=is_resuming)
+    v1_training = getattr(env, "mode", None) == "training" and getattr(args, "v1_trajectory_tokens", None) is not None
+    if v1_training:
+        context_budget = _training_response_room(
+            args, len(sample.tokens) - len(response_tokens), len(response_tokens), context_budget
+        )
     rollout_traces = sample.metadata.setdefault("rollout_traces", [])
 
     resume_turn = 0
@@ -577,6 +608,14 @@ async def generate(args: Any, sample: Sample, sampling_params) -> Sample:
             if done:
                 sample.status = Sample.Status.COMPLETED
                 stop_reason = stop_reason or "env_done"
+                sample.metadata.pop("_current_turn_response_start", None)
+                rollout_traces.append(turn_record)
+                break
+
+            if v1_training and not _training_observation_fits(context_budget, len(obs_prompt_ids)):
+                # Match DeepEyes parallel_env: if the full crop cannot fit, leave the action as the last turn.
+                sample.status = Sample.Status.TRUNCATED
+                stop_reason = "observation_budget"
                 sample.metadata.pop("_current_turn_response_start", None)
                 rollout_traces.append(turn_record)
                 break

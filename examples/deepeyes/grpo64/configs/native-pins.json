@@ -1,0 +1,30 @@
+{
+  "MegatronAdaptor": [
+    "https://gitcode.com/Ascend/MegatronAdaptor.git",
+    "011b80f9a14c935d7a6d85b710f8b577f4704608"
+  ],
+  "Megatron-LM": [
+    "https://github.com/NVIDIA/Megatron-LM.git",
+    "ba7b5ebce12af60627a80985792a1449ce45f46c"
+  ],
+  "TransformerEngineNPU": [
+    "https://gitcode.com/Ascend/TransformerEngineNPU.git",
+    "e4139353c7f698c780d08f65077b6fa6c51a8a49"
+  ],
+  "MindSpeed-Bridge": [
+    "https://gitcode.com/hw-pbclouds/MindSpeed-Bridge.git",
+    "393ce72310f4202947dc9861a72df1965d6057a9"
+  ],
+  "MindSpeed-Ops": [
+    "https://gitcode.com/ascend/MindSpeed-Ops.git",
+    "b1ef3adcfc2f0a2932d6b2eb831f275fe1daacfb"
+  ],
+  "sglang": [
+    "https://github.com/sgl-project/sglang.git",
+    "eef42710c4507a506bba4a16d473e10c120e3f7c"
+  ],
+  "sgl-kernel-npu": [
+    "https://github.com/sgl-project/sgl-kernel-npu.git",
+    "2026.11.0.post4"
+  ]
+}
